@@ -5,7 +5,6 @@ import { PasswordField } from '../../components/Field/PasswordField';
 import { TextField } from '../../components/Field/TextField';
 import { Expandable } from '../../components/Expandable/Expandable';
 import { Logo } from '../../components/Logo/Logo';
-import { PasswordChecklist } from '../../components/PasswordChecklist/PasswordChecklist';
 import { Tabs } from '../../components/Tabs/Tabs';
 import {
   describeAuthError,
@@ -111,15 +110,6 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
     }
   };
 
-  const passwordRules = [
-    {
-      id: 'length',
-      label: `At least ${MIN_PASSWORD_LENGTH} characters`,
-      met: password.length >= MIN_PASSWORD_LENGTH,
-    },
-    { id: 'match', label: 'Both passwords match', met: password !== '' && password === confirm },
-  ];
-
   const submitLabel = submitting
     ? isSignUp
       ? 'Creating your account…'
@@ -134,7 +124,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
         <section className="auth__main">
           {/* On narrow screens the brand panel is hidden, so the logo sits here instead. */}
           <div className="auth__logo-mobile">
-            <Logo variant="full" height={80} />
+            <Logo variant="full" height={72} />
           </div>
 
           <Tabs label="Account" tabs={TABS} value={mode} onChange={selectMode} panelId={panelId} />
@@ -152,7 +142,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
               </h1>
               <p className="auth__intro">
                 {isSignUp
-                  ? 'Choose an email and a password to get started.'
+                  ? `Choose an email and a password of at least ${MIN_PASSWORD_LENGTH} characters.`
                   : 'Sign in to see your finances.'}
               </p>
             </header>
@@ -185,7 +175,6 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
                 }}
               />
 
-              {/* Spacing sits inside each part, so a closed part leaves no gap behind. */}
               <div className="auth__group">
                 <PasswordField
                   label="Password"
@@ -201,6 +190,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
                   }}
                 />
 
+                {/* Closed, it is inert: it cannot be focused, read aloud, or filled in. */}
                 <Expandable open={isSignUp}>
                   <fieldset className="auth__fieldset" disabled={!isSignUp}>
                     <PasswordField
@@ -226,12 +216,6 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
                     onChange={setShowPassword}
                   />
                 </div>
-
-                <Expandable open={isSignUp}>
-                  <div className="auth__checklist">
-                    <PasswordChecklist rules={passwordRules} />
-                  </div>
-                </Expandable>
               </div>
 
               <Button
@@ -250,7 +234,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
 
         {/* After the form in the page, but shown on the left on wide screens. */}
         <aside className="auth__aside" aria-label="About Monetary Mosaic">
-          <Logo variant="full" height={96} />
+          <Logo variant="full" height={88} />
           <h2 className="auth__aside-title">A clearer view of your money</h2>
           <ul className="auth__benefits">
             {BENEFITS.map((benefit) => (

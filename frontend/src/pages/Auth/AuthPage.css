@@ -1,22 +1,40 @@
 .auth {
+  /*
+   * The height of the card, the same for sign in and create account, so it never resizes. If the
+   * card still grows a little when you switch, raise this by 1rem.
+   */
+  --auth-height: 41rem;
+
   display: grid;
   place-items: center;
   min-height: 100vh;
   padding: var(--space-6) var(--space-4);
-  background: var(--color-surface-soft);
+  background:
+    radial-gradient(
+      48rem 26rem at 10% 0%,
+      color-mix(in srgb, var(--color-primary) 9%, transparent),
+      transparent 70%
+    ),
+    var(--color-surface-soft);
 }
 
 .auth__shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: min(28rem, 100%);
+  min-height: var(--auth-height);
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-dialog);
   background: var(--color-canvas);
-  box-shadow: var(--shadow-card);
+  box-shadow:
+    0 1px 2px rgba(24, 36, 58, 0.06),
+    0 16px 40px rgba(24, 36, 58, 0.08);
+  animation: auth-shell-enter var(--duration-dialog) var(--ease-standard);
 }
 
+/* The tabs stay at the top. Everything under them is centered in the space that is left, so it
+   glides as the form changes and the card itself never moves. */
 .auth__main {
   display: flex;
   flex-direction: column;
@@ -26,7 +44,9 @@
 
 .auth__body {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  justify-content: center;
   gap: var(--space-6);
 }
 
@@ -47,18 +67,12 @@
 .auth__form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
-/* The password group has no gap of its own. Each part brings its own space above it. */
 .auth__group {
   display: flex;
   flex-direction: column;
-  margin-top: calc(-1 * var(--space-2));
-}
-
-.auth__group > .field {
-  margin-top: var(--space-2);
 }
 
 .auth__fieldset {
@@ -73,12 +87,9 @@
   padding: var(--space-2) 0 0 var(--space-4);
 }
 
-.auth__checklist {
-  padding-top: var(--space-4);
-}
-
 .auth__form .auth__submit {
   width: 100%;
+  margin-top: var(--space-2);
 }
 
 /* A soft fade up. Used when the heading and the button's words change. */
@@ -91,6 +102,13 @@
 
 .auth-enter {
   animation: auth-enter var(--duration-menu) var(--ease-standard);
+}
+
+@keyframes auth-shell-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 /* Words carry the meaning. The border and tint only reinforce it. */
@@ -118,38 +136,89 @@
 
 /* The brand panel only appears when there is room beside the form. */
 .auth__aside {
+  position: relative;
   display: none;
+  overflow: hidden;
+}
+
+.auth__aside > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Two soft rings in the corner, echoing the ring in the logo. */
+.auth__aside::before,
+.auth__aside::after {
+  position: absolute;
+  border-radius: 50%;
+  content: '';
+}
+
+.auth__aside::before {
+  right: -9rem;
+  bottom: -10rem;
+  width: 24rem;
+  height: 24rem;
+  border: 2px solid color-mix(in srgb, var(--color-primary) 16%, transparent);
+}
+
+.auth__aside::after {
+  right: -4rem;
+  bottom: -5rem;
+  width: 12rem;
+  height: 12rem;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
 }
 
 .auth__aside-title {
-  font-size: var(--text-page-title);
+  font-size: 2rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   color: var(--color-text-primary);
 }
 
 .auth__benefits {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: benefit;
 }
 
 .auth__benefits li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+  counter-increment: benefit;
+}
+
+/* A numbered circle beside each point. */
+.auth__benefits li::before {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-canvas);
+  content: counter(benefit);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--color-primary);
 }
 
 .auth__benefits strong {
+  grid-column: 2;
   font-size: var(--text-body);
   font-weight: 600;
   color: var(--color-text-primary);
 }
 
 .auth__benefits span {
+  grid-column: 2;
   font-size: var(--text-row);
   color: var(--color-text-secondary);
 }
@@ -160,20 +229,19 @@
     width: min(62rem, 100%);
   }
 
-  .auth__main {
-    justify-content: center;
-    padding: var(--space-12) var(--space-8);
-  }
-
   .auth__aside {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: var(--space-6);
+    gap: var(--space-8);
     order: -1;
     padding: var(--space-12) var(--space-8);
     border-right: 1px solid var(--color-border);
-    background: var(--color-primary-pale);
+    background: linear-gradient(
+      155deg,
+      var(--color-primary-pale) 0%,
+      var(--color-primary-tint) 100%
+    );
   }
 
   .auth__logo-mobile {
@@ -181,13 +249,30 @@
   }
 }
 
-@media (max-width: 479px) {
+/* On phones there is no card: the form fills the screen, so there is no box to resize. */
+@media (max-width: 599px) {
+  .auth {
+    place-items: stretch;
+    padding: 0;
+    background: var(--color-canvas);
+  }
+
+  .auth__shell {
+    width: 100%;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+  }
+
   .auth__main {
     padding: var(--space-6) var(--space-4);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth__shell,
   .auth-enter {
     animation: none;
   }
