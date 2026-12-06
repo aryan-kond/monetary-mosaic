@@ -1,9 +1,9 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../components/Button/Button';
+import { Expandable } from '../../components/Expandable/Expandable';
 import { CheckboxField } from '../../components/Field/CheckboxField';
 import { PasswordField } from '../../components/Field/PasswordField';
 import { TextField } from '../../components/Field/TextField';
-import { Expandable } from '../../components/Expandable/Expandable';
 import { Logo } from '../../components/Logo/Logo';
 import { Tabs } from '../../components/Tabs/Tabs';
 import {
@@ -36,19 +36,24 @@ const BENEFITS = [
   },
 ];
 
-interface Credentials {
+interface SignInDetails {
   email: string;
   password: string;
 }
 
+interface SignUpDetails extends SignInDetails {
+  name: string;
+}
+
 interface AuthPageProps {
   /** Each should throw an ApiError when the server says no. */
-  onSignIn: (credentials: Credentials) => Promise<void>;
-  onSignUp: (credentials: Credentials) => Promise<void>;
+  onSignIn: (details: SignInDetails) => Promise<void>;
+  onSignUp: (details: SignUpDetails) => Promise<void>;
 }
 
 export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
   const [mode, setMode] = useState<AuthMode>('signin');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -77,7 +82,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
   const selectMode = (next: AuthMode) => {
     if (next === mode) return;
     setMode(next);
-    // The email stays. Anything secret, and anything that went wrong, is cleared.
+    // The name and email stay. Anything secret, and anything that went wrong, is cleared.
     setPassword('');
     setConfirm('');
     setShowPassword(false);
@@ -89,7 +94,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
     event.preventDefault();
     if (submitting) return;
 
-    const found = validateCredentials(mode, email, password, confirm);
+    const found = validateCredentials(mode, name, email, password, confirm);
     setErrors(found);
     setFormMessage(null);
     if (Object.keys(found).length > 0) {
@@ -100,7 +105,8 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
     setSubmitting(true);
     try {
       // The confirm password is only checked here. It is never sent anywhere.
-      await (isSignUp ? onSignUp : onSignIn)({ email: email.trim(), password });
+      if (isSignUp) await onSignUp({ name: name.trim(), email: email.trim(), password });
+      else await onSignIn({ email: email.trim(), password });
     } catch (error) {
       const failure = describeAuthError(error);
       setErrors(failure.fields);
@@ -142,7 +148,7 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
               </h1>
               <p className="auth__intro">
                 {isSignUp
-                  ? `Choose an email and a password of at least ${MIN_PASSWORD_LENGTH} characters.`
+                  ? `Add your details. Your password needs at least ${MIN_PASSWORD_LENGTH} characters.`
                   : 'Sign in to see your finances.'}
               </p>
             </header>
@@ -161,19 +167,39 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
               aria-labelledby={titleId}
               onSubmit={handleSubmit}
             >
-              <TextField
-                label="Email"
-                name="email"
-                type="email"
-                shape="pill"
-                autoComplete={isSignUp ? 'email' : 'username'}
-                value={email}
-                error={errors.email}
-                onChange={(value) => {
-                  setEmail(value);
-                  clearError('email');
-                }}
-              />
+              <div className="auth__group">
+                {/* Closed, it is inert: it cannot be focused, read aloud, or filled in. */}
+                <Expandable open={isSignUp}>
+                  <fieldset className="auth__fieldset auth__fieldset--above" disabled={!isSignUp}>
+                    <TextField
+                      label="Name"
+                      name="name"
+                      shape="pill"
+                      autoComplete="name"
+                      value={name}
+                      error={errors.name}
+                      onChange={(value) => {
+                        setName(value);
+                        clearError('name');
+                      }}
+                    />
+                  </fieldset>
+                </Expandable>
+
+                <TextField
+                  label="Email"
+                  name="email"
+                  type="email"
+                  shape="pill"
+                  autoComplete={isSignUp ? 'email' : 'username'}
+                  value={email}
+                  error={errors.email}
+                  onChange={(value) => {
+                    setEmail(value);
+                    clearError('email');
+                  }}
+                />
+              </div>
 
               <div className="auth__group">
                 <PasswordField
@@ -190,7 +216,6 @@ export function AuthPage({ onSignIn, onSignUp }: AuthPageProps) {
                   }}
                 />
 
-                {/* Closed, it is inert: it cannot be focused, read aloud, or filled in. */}
                 <Expandable open={isSignUp}>
                   <fieldset className="auth__fieldset" disabled={!isSignUp}>
                     <PasswordField

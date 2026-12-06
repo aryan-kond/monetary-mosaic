@@ -1,4 +1,5 @@
 import { Info, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { AccountMenu, type AccountInfo } from '../AccountMenu/AccountMenu';
 import { Logo } from '../Logo/Logo';
 import { primaryNav, utilityNav, type NavId, type NavItem } from './navItems';
 import './Sidebar.css';
@@ -19,6 +20,8 @@ interface SidebarProps {
   /** Provided on desktop, where the sidebar can be collapsed. */
   onToggleCollapsed?: () => void;
   dataNote: DataNote;
+  /** The signed-in person, shown at the bottom. */
+  account: AccountInfo;
 }
 
 interface NavLinkProps {
@@ -61,6 +64,7 @@ export function Sidebar({
   collapsed = false,
   onToggleCollapsed,
   dataNote,
+  account,
 }: SidebarProps) {
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
@@ -149,6 +153,10 @@ export function Sidebar({
             ))}
           </ul>
         </nav>
+
+        <div className="sidebar__account">
+          <AccountMenu {...account} align="start" />
+        </div>
       </div>
     </div>
   );

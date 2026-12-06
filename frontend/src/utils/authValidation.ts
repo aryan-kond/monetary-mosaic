@@ -3,6 +3,7 @@ import { ApiError } from '../api/client';
 export type AuthMode = 'signin' | 'signup';
 
 export interface FieldErrors {
+  name?: string;
   email?: string;
   password?: string;
   confirm?: string;
@@ -22,21 +23,31 @@ export interface AuthFailure {
 export const MIN_PASSWORD_LENGTH = 8;
 /** A generous limit, so very long passphrases work but nobody can send something enormous. */
 export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_NAME_LENGTH = 80;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Checks the form before anything is sent. The server checks everything again. */
 export function validateCredentials(
   mode: AuthMode,
+  name: string,
   email: string,
   password: string,
   confirm: string,
 ): FieldErrors {
   const errors: FieldErrors = {};
-  const trimmed = email.trim();
 
-  if (trimmed === '') errors.email = 'Enter your email address.';
-  else if (!EMAIL_PATTERN.test(trimmed)) {
+  if (mode === 'signup') {
+    const trimmedName = name.trim();
+    if (trimmedName === '') errors.name = 'Enter your name.';
+    else if (trimmedName.length > MAX_NAME_LENGTH) {
+      errors.name = `Use ${MAX_NAME_LENGTH} characters or fewer.`;
+    }
+  }
+
+  const trimmedEmail = email.trim();
+  if (trimmedEmail === '') errors.email = 'Enter your email address.';
+  else if (!EMAIL_PATTERN.test(trimmedEmail)) {
     errors.email = 'Enter a valid email address, for example name@example.com.';
   }
 
@@ -84,6 +95,7 @@ export function describeAuthError(error: unknown): AuthFailure {
       };
     case 'validation': {
       const fields: FieldErrors = {};
+      if (error.fields.name) fields.name = error.fields.name;
       if (error.fields.email) fields.email = error.fields.email;
       if (error.fields.password) fields.password = error.fields.password;
       return Object.keys(fields).length > 0 ? { fields, form: null } : { fields, form: GENERIC };

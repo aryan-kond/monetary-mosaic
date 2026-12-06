@@ -11,6 +11,7 @@ The frontend is the source of this contract. The backend must follow it exactly.
   `Path=/`, and `Secure` in production. The frontend never reads it.
 - Every non-GET request must send `X-Requested-With: monetary-mosaic`. Without it, answer
   `403` with code `csrf`.
+- A person is always `{ "id": "…", "name": "…", "email": "…" }`.
 
 ## Errors
 
@@ -43,10 +44,12 @@ Every failure has this shape, so the frontend can show it:
 
 ### `POST /api/auth/signup`
 
-Request: `{ "email": "name@example.com", "password": "…" }`
+Request: `{ "name": "Aryan Kondhalkar", "email": "name@example.com", "password": "…" }`
 
-- `201` `{ "user": { "id": "…", "email": "name@example.com" } }` and sets the session cookie,
+- `201` `{ "user": { "id": "…", "name": "…", "email": "…" } }` and sets the session cookie,
   so the person is signed in straight away.
+- Name: trim, 1 to 80 characters, any letters and spaces in any language. Field message:
+  "Enter your name." or "Use 80 characters or fewer."
 - Email: trim, lowercase, at most 254 characters, a valid format, unique.
 - Password: 8 to 128 characters, no other composition rules. Refuse very common passwords.
   Field messages: "Use at least 8 characters.", "That password is too common. Choose another."
@@ -55,8 +58,8 @@ Request: `{ "email": "name@example.com", "password": "…" }`
 
 Request: `{ "email": "…", "password": "…" }`
 
-- `200` `{ "user": { "id": "…", "email": "…" } }` and sets a **new** session cookie (never reuse
-  one from before sign-in).
+- `200` `{ "user": { "id": "…", "name": "…", "email": "…" } }` and sets a **new** session cookie
+  (never reuse one from before sign-in).
 - Wrong email and wrong password give the same `401 invalid_credentials`, and take the same
   time (hash against a dummy value when the email is unknown).
 
@@ -67,7 +70,7 @@ Request: `{ "email": "…", "password": "…" }`
 
 ### `GET /api/auth/me`
 
-- `200` `{ "user": { "id": "…", "email": "…" } }` when the cookie is a live session.
+- `200` `{ "user": { "id": "…", "name": "…", "email": "…" } }` when the cookie is a live session.
 - `401 unauthorized` otherwise. Sliding expiry: 14 days of inactivity.
 
 ## Security requirements

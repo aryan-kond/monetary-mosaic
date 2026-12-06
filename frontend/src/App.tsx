@@ -27,7 +27,7 @@ function AppWithSession() {
       return (
         <AuthPage
           onSignIn={({ email, password }) => signIn(email, password)}
-          onSignUp={({ email, password }) => signUp(email, password)}
+          onSignUp={({ name, email, password }) => signUp(name, email, password)}
         />
       );
     case 'signedIn':

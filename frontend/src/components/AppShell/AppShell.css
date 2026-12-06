@@ -113,3 +113,17 @@
     padding: var(--space-6) var(--space-4);
   }
 }
+
+/* On small screens only the initials show in the top bar, pushed to the right. */
+.app-shell__topbar-account {
+  margin-left: auto;
+}
+
+.app-shell__topbar .account-trigger {
+  width: auto;
+  padding: 0;
+}
+
+.app-shell__topbar .account-trigger__text {
+  display: none;
+}

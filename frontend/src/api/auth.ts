@@ -2,6 +2,7 @@ import { ApiError, request } from './client';
 
 export interface User {
   id: string;
+  name: string;
   email: string;
 }
 
@@ -28,10 +29,10 @@ export async function signIn(email: string, password: string): Promise<User> {
   return user;
 }
 
-export async function signUp(email: string, password: string): Promise<User> {
+export async function signUp(name: string, email: string, password: string): Promise<User> {
   const { user } = await request<UserResponse>('/auth/signup', {
     method: 'POST',
-    body: { email, password },
+    body: { name, email, password },
   });
   return user;
 }

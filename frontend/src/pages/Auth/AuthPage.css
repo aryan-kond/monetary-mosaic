@@ -1,9 +1,10 @@
 .auth {
   /*
-   * The height of the card, the same for sign in and create account, so it never resizes. If the
-   * card still grows a little when you switch, raise this by 1rem.
+   * The height of the card, the same for sign in and create account, so it never resizes. It is
+   * sized for the longest form (create account, with all its fields). If the screen is shorter,
+   * the card shrinks to fit and the form scrolls inside it. Raise this if the form feels cramped.
    */
-  --auth-height: 41rem;
+  --auth-height: 46rem;
 
   display: grid;
   place-items: center;
@@ -21,8 +22,9 @@
 .auth__shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   width: min(28rem, 100%);
-  min-height: var(--auth-height);
+  height: min(var(--auth-height), calc(100dvh - 3rem));
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-dialog);
@@ -33,21 +35,24 @@
   animation: auth-shell-enter var(--duration-dialog) var(--ease-standard);
 }
 
-/* The tabs stay at the top. Everything under them is centered in the space that is left, so it
-   glides as the form changes and the card itself never moves. */
+/* The tabs stay at the top. Everything under them is centered in the space that is left, and if
+   there is not enough room the form scrolls, so the card itself never changes size. */
 .auth__main {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  min-height: 0;
   padding: var(--space-8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
+/* Automatic margins center the form without ever pushing its top out of reach. */
 .auth__body {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  justify-content: center;
   gap: var(--space-6);
+  margin-block: auto;
 }
 
 .auth__title {
@@ -63,7 +68,7 @@
   color: var(--color-text-secondary);
 }
 
-/* Email, then the password group, then the button. */
+/* Name and email, then the password group, then the button. */
 .auth__form {
   display: flex;
   flex-direction: column;
@@ -75,11 +80,16 @@
   flex-direction: column;
 }
 
+/* The space sits inside each sliding part, so a closed part leaves no gap behind it. */
 .auth__fieldset {
   min-width: 0;
   margin: 0;
   padding: var(--space-4) 0 0;
   border: 0;
+}
+
+.auth__fieldset--above {
+  padding: 0 0 var(--space-4);
 }
 
 /* Lines the checkbox up with the text inside the rounded fields, not the curve. */
@@ -138,6 +148,7 @@
 .auth__aside {
   position: relative;
   display: none;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -259,6 +270,7 @@
 
   .auth__shell {
     width: 100%;
+    height: auto;
     min-height: 100dvh;
     border: 0;
     border-radius: 0;
@@ -268,6 +280,7 @@
 
   .auth__main {
     padding: var(--space-6) var(--space-4);
+    overflow: visible;
   }
 }
 

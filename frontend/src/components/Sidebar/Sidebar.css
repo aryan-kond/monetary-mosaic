@@ -304,3 +304,21 @@
     min-width: 0;
   }
 }
+
+/* The signed-in person, at the very bottom. */
+.sidebar__account {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Collapsed: just the initials, centered, with the name and email folded away. */
+.sidebar--collapsed .account-trigger {
+  justify-content: center;
+  gap: 0;
+}
+
+.sidebar--collapsed .account-trigger__text {
+  max-width: 0;
+  opacity: 0;
+  transition-delay: 0s;
+}

@@ -153,7 +153,7 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
             transactions={transactions}
             history={history}
             rules={savedRules}
-            account={{ email: user.email, authDisabled, onSignOut }}
+            account={{ name: user.name, email: user.email, authDisabled, onSignOut }}
             onUndoImport={undoImport}
             onRemoveSample={removeSampleData}
             onRemoveRule={removeRule}
@@ -195,6 +195,13 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
                 text: 'From the files you uploaded. Nothing is connected to a bank.',
               }
         }
+        account={{
+          name: user.name,
+          email: user.email,
+          authDisabled,
+          onOpenAccount: () => navigate('settings'),
+          onSignOut,
+        }}
       >
         <PageHeader
           title={showImport ? 'Import statement' : activeItem.label}

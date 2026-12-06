@@ -12,7 +12,7 @@ import type { ImportRecord } from '../../hooks/useTransactionEdits';
 import { formatDateTime } from '../../utils/formatDate';
 import '../../components/SettingsList/SettingsList.css';
 import './SettingsPage.css';
-import { AccountCard } from '../../components/AccountCard/AccountCard';
+import { AccountCard, type AccountCardProps } from '../../components/AccountCard/AccountCard';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
@@ -26,7 +26,7 @@ interface SettingsPageProps {
   onUndoImport: (importId: string) => void;
   onRemoveSample: () => void;
   onRemoveRule: (key: string) => void;
-  account: { email: string; authDisabled: boolean; onSignOut: () => Promise<void> };
+  account: AccountCardProps;
 }
 
 export function SettingsPage({

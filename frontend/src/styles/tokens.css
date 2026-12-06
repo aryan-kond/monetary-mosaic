@@ -39,7 +39,8 @@
   --space-16: 64px;
 
   /* Typography */
-  --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans:
+    'Round At', 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --text-page-title: 30px;
   --text-hero-metric: 36px;
   --text-section: 21px;

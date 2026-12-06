@@ -1,0 +1,12 @@
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary-tint);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 22%, transparent);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-primary);
+  user-select: none;
+}

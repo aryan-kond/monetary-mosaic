@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Ellipsis } from 'lucide-react';
 import { positionPopover } from '../../utils/positionPopover';
 import './ActionMenu.css';
@@ -12,16 +12,33 @@ export interface ActionMenuItem {
 }
 
 interface ActionMenuProps {
-  /** The accessible name of the button, for example "Actions for Zomato, 25 Oct". */
+  /** The accessible name of the button and the menu, for example "Actions for Zomato, 25 Oct". */
   label: string;
   items: ActionMenuItem[];
+  /** Which edge of the button the menu lines up with. */
+  align?: 'start' | 'end';
+  /** Something shown at the top of the menu that is not an action, such as who is signed in. */
+  header?: ReactNode;
+  /** Replaces the "⋯" icon. When given, `triggerClassName` styles the button. */
+  trigger?: ReactNode;
+  triggerClassName?: string;
+  /** An extra class on the menu itself. */
+  menuClassName?: string;
 }
 
 /**
- * A "more actions" button that opens a small menu. It uses the browser's popover, so the menu is
- * never clipped by a table, and Escape, clicking outside, and returning focus all work natively.
+ * A button that opens a small menu. It uses the browser's popover, so the menu is never clipped
+ * by a table, and Escape, clicking outside, and returning focus all work natively.
  */
-export function ActionMenu({ label, items }: ActionMenuProps) {
+export function ActionMenu({
+  label,
+  items,
+  align = 'end',
+  header,
+  trigger,
+  triggerClassName,
+  menuClassName,
+}: ActionMenuProps) {
   const id = useId();
   const menuId = `${id}-menu`;
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -33,11 +50,11 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
 
   const handleToggle = (newState: string) => {
     const menu = menuRef.current;
-    const trigger = triggerRef.current;
-    if (!menu || !trigger) return;
+    const button = triggerRef.current;
+    if (!menu || !button) return;
 
     if (newState === 'open') {
-      positionPopover(trigger, menu, { align: 'end' });
+      positionPopover(button, menu, { align });
       menu.dataset.positioned = 'true';
       setOpen(true);
       itemElements()[0]?.focus();
@@ -89,7 +106,7 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
       <button
         ref={triggerRef}
         type="button"
-        className="icon-button action-menu__trigger"
+        className={trigger ? triggerClassName : 'icon-button action-menu__trigger'}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -102,7 +119,7 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
           }
         }}
       >
-        <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />
+        {trigger ?? <Ellipsis size={20} strokeWidth={1.75} aria-hidden="true" />}
       </button>
 
       <div
@@ -111,10 +128,16 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
         popover="auto"
         role="menu"
         aria-label={label}
-        className="action-menu"
+        className={menuClassName ? `action-menu ${menuClassName}` : 'action-menu'}
         onToggle={(event) => handleToggle(event.newState)}
         onKeyDown={handleMenuKeyDown}
       >
+        {/* The menu's name already says who this is, so the header is for the eyes only. */}
+        {header && (
+          <div className="action-menu__header" aria-hidden="true">
+            {header}
+          </div>
+        )}
         {items.map((item) => (
           <button
             key={item.id}

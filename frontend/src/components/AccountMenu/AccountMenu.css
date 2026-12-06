@@ -1,0 +1,93 @@
+/* The button: initials, with the name and email beside them when there is room. */
+.account-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.account-trigger:hover,
+.account-trigger[aria-expanded='true'] {
+  background: var(--color-surface-soft);
+}
+
+.account-trigger__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  max-width: 14rem;
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-width var(--duration-menu) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard) 100ms;
+}
+
+.account-trigger__name,
+.account-trigger__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+.account-trigger__name {
+  font-size: var(--text-row);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.account-trigger__email {
+  font-size: var(--text-meta);
+  color: var(--color-text-secondary);
+}
+
+/* The menu itself. */
+.account-menu {
+  min-width: 16rem;
+  max-width: min(22rem, calc(100vw - 32px));
+}
+
+.account-menu__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.account-menu__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.account-menu__text strong {
+  font-size: var(--text-body);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  color: var(--color-text-primary);
+}
+
+.account-menu__text span {
+  font-size: var(--text-label);
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+}
+
+.account-menu__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}

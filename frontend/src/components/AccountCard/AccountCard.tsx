@@ -4,7 +4,8 @@ import { Card } from '../Card/Card';
 import '../SettingsList/SettingsList.css';
 import './AccountCard.css';
 
-interface AccountCardProps {
+export interface AccountCardProps {
+  name: string;
   email: string;
   /** True while sign-in is switched off for development. */
   authDisabled: boolean;
@@ -12,7 +13,7 @@ interface AccountCardProps {
   onSignOut: () => Promise<void>;
 }
 
-export function AccountCard({ email, authDisabled, onSignOut }: AccountCardProps) {
+export function AccountCard({ name, email, authDisabled, onSignOut }: AccountCardProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,8 +44,9 @@ export function AccountCard({ email, authDisabled, onSignOut }: AccountCardProps
       ) : (
         <>
           <p className="settings-text">
-            Signed in as <strong>{email}</strong>.
+            Signed in as <strong>{name}</strong>.
           </p>
+          <p className="settings-text settings-text--secondary">{email}</p>
           <div className="settings-actions">
             <Button variant="secondary" disabled={busy} onClick={handleSignOut}>
               {busy ? 'Signing out…' : 'Sign out'}

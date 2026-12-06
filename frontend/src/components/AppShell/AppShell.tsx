@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { Menu } from 'lucide-react';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useSmoothScroll } from '../../hooks/useSmoothScroll';
+import { AccountMenu, type AccountInfo } from '../AccountMenu/AccountMenu';
 import { Logo } from '../Logo/Logo';
 import { Sidebar, type DataNote } from '../Sidebar/Sidebar';
 import type { NavId } from '../Sidebar/navItems';
@@ -34,11 +35,13 @@ function saveCollapsedPreference(collapsed: boolean) {
 interface AppShellProps {
   activeId: NavId;
   onNavigate: (id: NavId) => void;
-  children: ReactNode;
   dataNote: DataNote;
+  /** The signed-in person, shown in the sidebar and in the top bar on small screens. */
+  account: AccountInfo;
+  children: ReactNode;
 }
 
-export function AppShell({ activeId, onNavigate, dataNote, children }: AppShellProps) {
+export function AppShell({ activeId, onNavigate, dataNote, account, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsedPreference, setCollapsedPreference] = useState(readCollapsedPreference);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -126,6 +129,15 @@ export function AppShell({ activeId, onNavigate, dataNote, children }: AppShellP
     saveCollapsedPreference(next);
   };
 
+  // Opening the account screen from the drawer should also close the drawer.
+  const accountInfo: AccountInfo = {
+    ...account,
+    onOpenAccount: () => {
+      account.onOpenAccount();
+      setDrawerOpen(false);
+    },
+  };
+
   return (
     <div
       className={sidebarCollapsed ? 'app-shell app-shell--collapsed' : 'app-shell'}
@@ -148,6 +160,9 @@ export function AppShell({ activeId, onNavigate, dataNote, children }: AppShellP
           <Menu size={20} strokeWidth={1.75} aria-hidden="true" />
         </button>
         <Logo variant="mark" height={36} />
+        <div className="app-shell__topbar-account">
+          <AccountMenu {...accountInfo} align="end" />
+        </div>
       </header>
 
       <div
@@ -161,10 +176,11 @@ export function AppShell({ activeId, onNavigate, dataNote, children }: AppShellP
         <Sidebar
           activeId={activeId}
           onNavigate={handleNavigate}
-          dataNote={dataNote}
           onClose={() => setDrawerOpen(false)}
           collapsed={sidebarCollapsed}
           onToggleCollapsed={isDesktop ? handleToggleCollapsed : undefined}
+          dataNote={dataNote}
+          account={accountInfo}
         />
       </div>
 
