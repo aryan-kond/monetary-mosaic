@@ -1,0 +1,4 @@
+node_modules
+dist
+# Holds the database password. Never commit it.
+.env

@@ -1,0 +1,28 @@
+{
+  "name": "monetary-mosaic-backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "migrate": "tsx src/migrate.ts",
+    "smoke": "tsx src/smoke.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test src/auth/validation.test.ts src/auth/rateLimiter.test.ts src/auth/authService.test.ts",
+    "check": "npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@node-rs/argon2": "^2.2.2",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

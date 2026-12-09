@@ -21,7 +21,7 @@ export default defineConfig({
   server: {
     proxy: {
       // The backend runs on port 4000. Requests to /api are passed along, so cookies stay same-site.
-      '/api': 'http://localhost:4000',
+      '/api': 'http://127.0.0.1:4000',
     },
   },
 });
