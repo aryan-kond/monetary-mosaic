@@ -9,8 +9,7 @@ import { ProblemBanner } from './components/ProblemBanner/ProblemBanner';
 import { SessionNotice } from './components/SessionNotice/SessionNotice';
 import { primaryNav, utilityNav, type NavId } from './components/Sidebar/navItems';
 import { UndoToast } from './components/UndoToast/UndoToast';
-import { useBudgets } from './hooks/useBudgets';
-import { useHiddenKeys } from './hooks/useHiddenKeys';
+import { useAccountSettings } from './hooks/useAccountSettings';
 import { describeChange, useTransactionEdits } from './hooks/useTransactionEdits';
 import { BudgetsPage } from './pages/Budgets/BudgetsPage';
 import { ImportPage } from './pages/Import/ImportPage';
@@ -37,10 +36,10 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
   const [importing, setImporting] = useState(false);
   const [addingSample, setAddingSample] = useState(false);
   const {
-    status,
-    reload,
-    problem,
-    dismissProblem,
+    status: dataStatus,
+    reload: reloadData,
+    problem: dataProblem,
+    dismissProblem: dismissDataProblem,
     transactions,
     rules,
     savedRules,
@@ -56,9 +55,32 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
     removeSampleData,
     removeRule,
   } = useTransactionEdits();
-  const { monthlyBudget, setMonthlyBudget, categoryLimits, setCategoryLimit } = useBudgets();
-  const recurringHidden = useHiddenKeys();
-  const unusualHidden = useHiddenKeys();
+  const settings = useAccountSettings();
+  const {
+    monthlyBudget,
+    setMonthlyBudget,
+    categoryLimits,
+    setCategoryLimit,
+    recurringHidden,
+    unusualHidden,
+  } = settings;
+
+  // The transactions and the settings load separately. The app waits for both.
+  const status =
+    dataStatus === 'error' || settings.status === 'error'
+      ? 'error'
+      : dataStatus === 'loading' || settings.status === 'loading'
+        ? 'loading'
+        : 'ready';
+  const problem = dataProblem ?? settings.problem;
+  const dismissProblem = () => {
+    dismissDataProblem();
+    settings.dismissProblem();
+  };
+  const reload = () => {
+    reloadData();
+    settings.reload();
+  };
 
   // The Overview covers the month of the latest transaction, so edits and imports can move it.
   const period = getReportingPeriod(transactions);

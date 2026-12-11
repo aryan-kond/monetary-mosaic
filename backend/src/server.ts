@@ -4,6 +4,8 @@ import { createAuthService } from './auth/authService.js';
 import { createPgStore } from './auth/pgStore.js';
 import { createFinanceService } from './finance/financeService.js';
 import { createPgFinanceStore } from './finance/pgFinanceStore.js';
+import { createPgSettingsStore } from './settings/pgSettingsStore.js';
+import { createSettingsService } from './settings/settingsService.js';
 import { RateLimiter } from './auth/rateLimiter.js';
 import { config } from './config.js';
 import { createPool } from './db.js';
@@ -14,6 +16,7 @@ const pool = createPool(config.databaseUrl);
 try {
   await pool.query('select 1 from users limit 1');
   await pool.query('select 1 from transactions limit 1');
+  await pool.query('select 1 from hidden_items limit 1');
 } catch (error) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
   if (code === '42P01') {
@@ -35,10 +38,12 @@ const limiter = new RateLimiter();
 const service = createAuthService({ store, hasher: argon2Hasher, limiter });
 const financeStore = createPgFinanceStore(pool);
 const finance = createFinanceService(financeStore);
+const settings = createSettingsService(createPgSettingsStore(pool));
 
 const app = await buildApp({
   service,
   finance,
+  settings,
   checkDatabase: async () => {
     await pool.query('select 1');
   },

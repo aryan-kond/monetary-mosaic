@@ -208,6 +208,48 @@ try {
   const bobAfter = await call('GET', '/api/data', { jar: bob });
   check('removing sample data works, and leaves the other account\'s alone', sampleGone.status === 204 && afterSample.json?.transactions?.length === 0 && bobAfter.json?.transactions?.length === 2, { a: afterSample.json?.transactions?.length, b: bobAfter.json?.transactions?.length });
 
+  // ---------- Budgets ----------
+  const noSettings = await call('GET', '/api/settings');
+  check('settings: signed out gets 401', noSettings.status === 401, noSettings);
+  const startSettings = await call('GET', '/api/settings', { jar: alice });
+  check('settings: a new account has no budget of its own, and nothing hidden', startSettings.status === 200 && startSettings.json?.budgets === null && startSettings.json?.hidden?.recurring?.length === 0 && startSettings.json?.hidden?.unusual?.length === 0, startSettings.json);
+
+  const savedBudget = await call('PUT', '/api/budgets', { jar: alice, body: { monthlyBudget: 72000.5, categoryLimits: { housing: 21000, dining: 4500.25 } } });
+  check('saving a budget works', savedBudget.status === 200 && savedBudget.json?.budgets?.monthlyBudget === 72000.5, savedBudget);
+  const readBudget = await call('GET', '/api/settings', { jar: alice });
+  check('the budget comes back exactly, including paise', readBudget.json?.budgets?.monthlyBudget === 72000.5 && readBudget.json?.budgets?.categoryLimits?.dining === 4500.25 && readBudget.json?.budgets?.categoryLimits?.housing === 21000, readBudget.json?.budgets);
+  const fewerLimits = await call('PUT', '/api/budgets', { jar: alice, body: { monthlyBudget: 72000.5, categoryLimits: { housing: 21000 } } });
+  const afterRemove = await call('GET', '/api/settings', { jar: alice });
+  check('a limit that is left out is removed, and stays removed', fewerLimits.status === 200 && afterRemove.json?.budgets?.categoryLimits?.dining === undefined && afterRemove.json?.budgets?.categoryLimits?.housing === 21000, afterRemove.json?.budgets);
+  const badBudget = await call('PUT', '/api/budgets', { jar: alice, body: { monthlyBudget: -5, categoryLimits: { income: 10 } } });
+  check('a bad budget is refused, with a message', badBudget.status === 400 && !!badBudget.json?.error?.fields?.monthlyBudget, badBudget);
+  const unknownCategory = await call('PUT', '/api/budgets', { jar: alice, body: { monthlyBudget: 1000, categoryLimits: { crypto: 10 } } });
+  check('a limit for an unknown category is refused', unknownCategory.status === 400, unknownCategory);
+  const afterBad = await call('GET', '/api/settings', { jar: alice });
+  check('a refused budget changes nothing', afterBad.json?.budgets?.monthlyBudget === 72000.5, afterBad.json?.budgets);
+  const bobSettings = await call('GET', '/api/settings', { jar: bob });
+  check('PRIVACY: the second account sees none of the first one\'s budget', bobSettings.status === 200 && bobSettings.json?.budgets === null, bobSettings.json);
+
+  // ---------- Hidden items ----------
+  const hide1 = await call('POST', '/api/hidden', { jar: alice, body: { list: 'recurring', key: 'netflix|monthly' } });
+  const hide2 = await call('POST', '/api/hidden', { jar: alice, body: { list: 'recurring', key: 'netflix|monthly' } });
+  const hide3 = await call('POST', '/api/hidden', { jar: alice, body: { list: 'unusual', key: 'zomato-2026-10-25' } });
+  check('hiding works (204), and hiding the same thing twice is harmless', hide1.status === 204 && hide2.status === 204 && hide3.status === 204, [hide1.status, hide2.status, hide3.status]);
+  const hiddenNow = await call('GET', '/api/settings', { jar: alice });
+  check('hidden items are saved in their own lists', hiddenNow.json?.hidden?.recurring?.length === 1 && hiddenNow.json?.hidden?.recurring?.[0] === 'netflix|monthly' && hiddenNow.json?.hidden?.unusual?.length === 1, hiddenNow.json?.hidden);
+  const badList = await call('POST', '/api/hidden', { jar: alice, body: { list: 'secrets', key: 'a' } });
+  check('an unknown list is refused', badList.status === 400, badList);
+  const bobHidden = await call('GET', '/api/settings', { jar: bob });
+  check('PRIVACY: the second account sees nothing hidden', bobHidden.json?.hidden?.recurring?.length === 0 && bobHidden.json?.hidden?.unusual?.length === 0, bobHidden.json?.hidden);
+  const bobClear = await call('DELETE', '/api/hidden?list=recurring', { jar: bob });
+  const stillHidden = await call('GET', '/api/settings', { jar: alice });
+  check('PRIVACY: it cannot restore the first account\'s hidden items', bobClear.status === 204 && stillHidden.json?.hidden?.recurring?.length === 1, stillHidden.json?.hidden);
+  const restoredHidden = await call('DELETE', '/api/hidden?list=recurring', { jar: alice });
+  const afterRestoreHidden = await call('GET', '/api/settings', { jar: alice });
+  check('restoring clears only that list', restoredHidden.status === 204 && afterRestoreHidden.json?.hidden?.recurring?.length === 0 && afterRestoreHidden.json?.hidden?.unusual?.length === 1, afterRestoreHidden.json?.hidden);
+  const badRestore = await call('DELETE', '/api/hidden?list=nope', { jar: alice });
+  check('restoring an unknown list is refused', badRestore.status === 400, badRestore);
+
   // ---------- Signing out ----------
   const out = await call('POST', '/api/auth/logout', { jar: alice });
   check('logout works (204)', out.status === 204, out);

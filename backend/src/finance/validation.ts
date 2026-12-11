@@ -71,16 +71,18 @@ function readDate(raw: unknown, fields: Fields): string {
 }
 
 /** Whole rupees or paise, up to a limit. Anything with a third decimal place is refused, not rounded. */
+export function isValidAmount(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value > 0 &&
+    value <= MAX_AMOUNT &&
+    Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
+  );
+}
+
 function readAmount(raw: unknown, fields: Fields): number {
-  if (
-    typeof raw === 'number' &&
-    Number.isFinite(raw) &&
-    raw > 0 &&
-    raw <= MAX_AMOUNT &&
-    Math.abs(raw * 100 - Math.round(raw * 100)) < 1e-6
-  ) {
-    return raw;
-  }
+  if (isValidAmount(raw)) return raw;
   fields.amount = 'Enter an amount in rupees, for example 1250 or 312.40.';
   return 0;
 }

@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError } from '../api/client';
 import * as dataApi from '../api/data';
 import type { ImportRecord } from '../api/data';
 import { categories, type CategoryId } from '../data/categories';
 import { transactions as sampleTransactions, type Transaction } from '../data/transactions';
 import { formatCurrency } from '../utils/formatCurrency';
+import { explainError } from '../utils/explainError';
 import { formatShortDate } from '../utils/formatDate';
 import { ruleKey } from '../utils/merchantRules';
 
@@ -102,21 +102,6 @@ export function describeChange(change: TransactionEdit): string {
   return rule ? `${base} Future ${after.merchant} transactions will use ${newLabel}.` : base;
 }
 
-/** Turns whatever went wrong into one plain sentence for the person. */
-function explain(error: unknown, what: string): string {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return 'Your session has ended. Reload the page to sign in again.';
-    if (error.code === 'network') {
-      return `${what} We couldn't reach the server. Check your connection and try again.`;
-    }
-    if (error.status === 404) {
-      return `${what} It may have been changed in another window. Reload the page to see the latest.`;
-    }
-    return `${what} ${error.message}`;
-  }
-  return `${what} Please try again.`;
-}
-
 /**
  * Holds the person's transactions, remembered merchant rules, and import history. Everything is
  * saved to their account: a change is shown here only once the server has accepted it, so what is
@@ -170,7 +155,7 @@ export function useTransactionEdits() {
     try {
       await action();
     } catch (error) {
-      setProblem(explain(error, what));
+      setProblem(explainError(error, what));
     }
   };
 
@@ -218,7 +203,7 @@ export function useTransactionEdits() {
           }));
           rule = { key, previous: previousRule };
         } catch (error) {
-          setProblem(explain(error, 'The change was saved, but the rule could not be saved.'));
+          setProblem(explainError(error, 'The change was saved, but the rule could not be saved.'));
         }
       }
 

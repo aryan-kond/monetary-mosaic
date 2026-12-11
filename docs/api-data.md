@@ -33,3 +33,17 @@ A rule: `{ key, merchant, categoryId }`. The key is the merchant in lower case.
 any row is invalid nothing is saved, and `fields.rows` says which: `"Transaction 3: …"`.
 
 Editing cannot turn spending into income or income into spending.
+
+## Budgets and hidden items
+
+| Method and path                  | What it does                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `GET /api/settings`              | `{ budgets, hidden }`. `budgets` is `null` until the person sets one.         |
+| `PUT /api/budgets`               | Replaces the whole budget: `{ monthlyBudget, categoryLimits }`.               |
+| `POST /api/hidden`               | Hides one item: `{ list, key }`. `204`. Hiding it twice is harmless.          |
+| `DELETE /api/hidden?list=…`      | Restores everything hidden in that list. `204`.                               |
+
+`categoryLimits` is an object such as `{ "housing": 21000, "dining": 4500.25 }`. A category that is left out
+has no limit, so saving without it removes the limit. Income cannot have a limit. Amounts are rupees with at
+most two decimals. `list` is `"recurring"` or `"unusual"`, and `hidden` is `{ recurring: string[], unusual: string[] }`.
+Each list holds at most 2,000 items (`409 too_many_hidden`).

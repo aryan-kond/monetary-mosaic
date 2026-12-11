@@ -5,12 +5,15 @@ import { AppError, errorBody } from './auth/errors.js';
 import { authRoutes } from './auth/routes.js';
 import type { FinanceService } from './finance/financeService.js';
 import { financeRoutes } from './finance/routes.js';
+import type { SettingsService } from './settings/settingsService.js';
+import { settingsRoutes } from './settings/routes.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export interface AppOptions {
   service: AuthService;
   finance: FinanceService;
+  settings: SettingsService;
   /** Throws when the database cannot be reached. */
   checkDatabase: () => Promise<void>;
   allowedOrigins: string[];
@@ -110,6 +113,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(financeRoutes, {
     auth: options.service,
     finance: options.finance,
+    secureCookies: options.secureCookies,
+  });
+
+  await app.register(settingsRoutes, {
+    auth: options.service,
+    settings: options.settings,
     secureCookies: options.secureCookies,
   });
 

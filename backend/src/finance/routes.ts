@@ -1,14 +1,7 @@
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
-import type { AuthService, PublicUser } from '../auth/authService.js';
-import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../auth/cookies.js';
-import { AppError } from '../auth/errors.js';
+import type { AuthService } from '../auth/authService.js';
+import { requireSignedIn, signedInUserId } from '../auth/requireUser.js';
 import type { FinanceService } from './financeService.js';
-
-declare module 'fastify' {
-  interface FastifyRequest {
-    user: PublicUser | null;
-  }
-}
 
 interface RouteOptions {
   auth: AuthService;
@@ -25,24 +18,8 @@ const idFrom = (request: FastifyRequest): string => (request.params as { id: str
 export const financeRoutes: FastifyPluginAsync<RouteOptions> = async (app, options) => {
   const { auth, finance, secureCookies } = options;
 
-  app.decorateRequest('user', null);
-
-  // Runs before anything else, even before the body is read, so signed-out people cost nothing.
-  app.addHook('onRequest', async (request, reply) => {
-    const token = request.cookies[SESSION_COOKIE];
-    const session = await auth.getSession(token);
-    if (!session) {
-      clearSessionCookie(reply);
-      throw new AppError(401, 'unauthorized', 'You need to sign in.');
-    }
-    if (session.extended && token) setSessionCookie(reply, token, session.expiresAt, secureCookies);
-    request.user = session.user;
-  });
-
-  const userId = (request: FastifyRequest): string => {
-    if (!request.user) throw new AppError(401, 'unauthorized', 'You need to sign in.');
-    return request.user.id;
-  };
+  requireSignedIn(app, { auth, secureCookies });
+  const userId = signedInUserId;
 
   app.get('/api/data', async (request) => finance.snapshot(userId(request)));
 
