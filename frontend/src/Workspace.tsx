@@ -3,10 +3,12 @@ import { Upload } from 'lucide-react';
 import type { User } from './api/auth';
 import { AppShell } from './components/AppShell/AppShell';
 import { Button } from './components/Button/Button';
+import { FirstRunBanner } from './components/FirstRunBanner/FirstRunBanner';
 import { PageHeader } from './components/PageHeader/PageHeader';
+import { ProblemBanner } from './components/ProblemBanner/ProblemBanner';
+import { SessionNotice } from './components/SessionNotice/SessionNotice';
 import { primaryNav, utilityNav, type NavId } from './components/Sidebar/navItems';
 import { UndoToast } from './components/UndoToast/UndoToast';
-import { transactions as sampleTransactions } from './data/transactions';
 import { useBudgets } from './hooks/useBudgets';
 import { useHiddenKeys } from './hooks/useHiddenKeys';
 import { describeChange, useTransactionEdits } from './hooks/useTransactionEdits';
@@ -33,7 +35,12 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
   const [activeId, setActiveId] = useState<NavId>('overview');
   /** The import flow lives inside Transactions, so this only matters on that screen. */
   const [importing, setImporting] = useState(false);
+  const [addingSample, setAddingSample] = useState(false);
   const {
+    status,
+    reload,
+    problem,
+    dismissProblem,
     transactions,
     rules,
     savedRules,
@@ -45,9 +52,10 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
     dismiss,
     importTransactions,
     undoImport,
+    addSampleData,
     removeSampleData,
     removeRule,
-  } = useTransactionEdits(sampleTransactions);
+  } = useTransactionEdits();
   const { monthlyBudget, setMonthlyBudget, categoryLimits, setCategoryLimit } = useBudgets();
   const recurringHidden = useHiddenKeys();
   const unusualHidden = useHiddenKeys();
@@ -67,11 +75,24 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
     activeId === 'recurring' ||
     activeId === 'insights';
   const showsSampleData = showsData && !showImport && hasSampleData;
+  const showFirstRun =
+    showsData && !showImport && transactions.length === 0 && history.length === 0;
 
   // Any move to another screen starts at the top of the page.
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [activeId, importing]);
+
+  if (status === 'loading') return <SessionNotice title="Loading your data…" />;
+  if (status === 'error') {
+    return (
+      <SessionNotice
+        title="We couldn't load your data"
+        text="Nothing has been lost. Check your connection and try again."
+        action={{ label: 'Try again', onClick: reload }}
+      />
+    );
+  }
 
   const navigate = (id: NavId) => {
     setActiveId(id);
@@ -81,6 +102,12 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
   const startImport = () => {
     setActiveId('transactions');
     setImporting(true);
+  };
+
+  const handleAddSample = async () => {
+    setAddingSample(true);
+    await addSampleData();
+    setAddingSample(false);
   };
 
   const renderPage = () => {
@@ -209,6 +236,14 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
           sampleData={showsSampleData}
           action={renderAction()}
         />
+        {problem && <ProblemBanner message={problem} onDismiss={dismissProblem} />}
+        {showFirstRun && (
+          <FirstRunBanner
+            name={user.name}
+            busy={addingSample}
+            onAddSample={() => void handleAddSample()}
+          />
+        )}
         {renderPage()}
       </AppShell>
       <UndoToast

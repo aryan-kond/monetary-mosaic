@@ -2,6 +2,8 @@ import { buildApp } from './app.js';
 import { argon2Hasher } from './auth/argon2Hasher.js';
 import { createAuthService } from './auth/authService.js';
 import { createPgStore } from './auth/pgStore.js';
+import { createFinanceService } from './finance/financeService.js';
+import { createPgFinanceStore } from './finance/pgFinanceStore.js';
 import { RateLimiter } from './auth/rateLimiter.js';
 import { config } from './config.js';
 import { createPool } from './db.js';
@@ -11,6 +13,7 @@ const pool = createPool(config.databaseUrl);
 // Check the database before starting, and say plainly what to do if something is wrong.
 try {
   await pool.query('select 1 from users limit 1');
+  await pool.query('select 1 from transactions limit 1');
 } catch (error) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
   if (code === '42P01') {
@@ -30,9 +33,12 @@ try {
 const store = createPgStore(pool);
 const limiter = new RateLimiter();
 const service = createAuthService({ store, hasher: argon2Hasher, limiter });
+const financeStore = createPgFinanceStore(pool);
+const finance = createFinanceService(financeStore);
 
 const app = await buildApp({
   service,
+  finance,
   checkDatabase: async () => {
     await pool.query('select 1');
   },
@@ -41,10 +47,12 @@ const app = await buildApp({
   trustProxy: config.trustProxy,
 });
 
-// Tidy up now and then: forget finished rate-limit windows and delete sessions that have expired.
+// Tidy up now and then: forget finished rate-limit windows, and delete expired sessions and old deletions.
 const housekeeping = setInterval(() => {
   limiter.prune();
   store.deleteExpiredSessions().catch((error: unknown) => app.log.error(error));
+  // Transactions deleted more than 30 days ago can no longer be restored, so remove them for good.
+  financeStore.purgeDeleted(30).catch((error: unknown) => app.log.error(error));
 }, 10 * 60 * 1000);
 housekeeping.unref();
 

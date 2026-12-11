@@ -1,0 +1,23 @@
+.import-status {
+  font-size: var(--text-row);
+  color: var(--color-text-secondary);
+}
+
+/* Words carry the meaning. The border and tint only reinforce it. */
+.import-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--color-negative);
+  border-radius: var(--radius-card);
+  background: var(--color-negative-tint);
+  font-size: var(--text-row);
+  color: var(--color-text-body);
+  overflow-wrap: anywhere;
+}
+
+.import-error__title {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}

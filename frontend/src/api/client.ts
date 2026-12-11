@@ -1,17 +1,14 @@
 /** The backend is reached through the same address as the app, so its cookies stay same-site. */
 const API_BASE = '/api';
 
-/** A failure the server explained, in a shape every screen can show. */
 export interface ApiFailure {
   code: string;
   message: string;
-  /** Problems with specific fields, such as { email: "..." }. */
   fields?: Record<string, string>;
   retryAfterSeconds?: number;
 }
 
 export class ApiError extends Error {
-  /** The HTTP status, or 0 when the server could not be reached. */
   readonly status: number;
   readonly code: string;
   readonly fields: Record<string, string>;
@@ -32,15 +29,12 @@ const isStringRecord = (value: unknown): value is Record<string, string> =>
   value !== null &&
   Object.values(value).every((item) => typeof item === 'string');
 
-/** Reads the error shape from docs/api-auth.md: { error: { code, message, fields?, retryAfterSeconds? } }. */
 function readFailure(data: unknown): ApiFailure | null {
   if (typeof data !== 'object' || data === null || !('error' in data)) return null;
   const error = (data as { error: unknown }).error;
   if (typeof error !== 'object' || error === null) return null;
-
   const { code, message, fields, retryAfterSeconds } = error as Record<string, unknown>;
   if (typeof code !== 'string' || typeof message !== 'string') return null;
-
   return {
     code,
     message,
@@ -49,7 +43,6 @@ function readFailure(data: unknown): ApiFailure | null {
   };
 }
 
-/** When the server gave no usable explanation, say something honest based on the status. */
 function fallbackFailure(status: number, retryAfterHeader: string | null): ApiFailure {
   if (status === 401) return { code: 'unauthorized', message: 'You need to sign in.' };
   if (status === 429) {
@@ -70,14 +63,10 @@ function fallbackFailure(status: number, retryAfterHeader: string | null): ApiFa
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
 }
 
-/**
- * Talks to the backend. Cookies are sent and received by the browser, so the app never sees or
- * stores a session token. Throws an ApiError for anything that is not a success.
- */
 export async function request<T>(
   path: string,
   { method = 'GET', body }: RequestOptions = {},
@@ -89,7 +78,6 @@ export async function request<T>(
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        // A custom header a cross-site form cannot send. The backend checks for it.
         'X-Requested-With': 'monetary-mosaic',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },

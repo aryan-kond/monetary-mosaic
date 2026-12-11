@@ -225,8 +225,8 @@ export function UploadStep({ parsed, onParsed, onClear, onContinue }: UploadStep
 
         <h3 className="upload__guide-title">Your privacy</h3>
         <p className="upload__guide-text">
-          Your file is read inside this browser tab. Nothing is sent to a server, and nothing
-          connects to your bank. You will review every transaction before anything is imported.
+          Your file is read inside this browser tab. Only the transactions you confirm in the review
+          step are saved to your account, and nothing connects to your bank.
         </p>
       </div>
     </div>

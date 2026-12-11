@@ -1,0 +1,26 @@
+.first-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-pale);
+}
+
+.first-run__text {
+  flex: 1 1 22rem;
+  min-width: 0;
+  font-size: var(--text-row);
+  color: var(--color-text-body);
+}
+
+.first-run__title {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-card-heading);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}

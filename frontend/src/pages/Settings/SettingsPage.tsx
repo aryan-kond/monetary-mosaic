@@ -101,7 +101,7 @@ export function SettingsPage({
             'Transactions from your own files stay.',
             'Your saved category rules stay.',
             'With nothing left, the Overview asks you to import a statement.',
-            'In this prototype, reloading the page brings the sample data back, and clears everything you imported.',
+            'It can be added back later, but only while your account has no other transactions.',
           ],
           confirmLabel: 'Remove sample data',
         };
@@ -120,12 +120,13 @@ export function SettingsPage({
 
       <Card title="Where your data lives" description="How your statements are handled.">
         <p className="settings-text">
-          Files you import are read inside this browser tab, and nothing connects to your bank. Your
-          email and password are sent to the server only to sign you in.
+          Files you import are read inside this browser tab first. Only the transactions you confirm
+          are sent to the server, where they are saved to your account and no one else can see them.
+          Nothing connects to your bank.
         </p>
         <p className="settings-text settings-text--secondary">
-          For now, your transactions, rules, and history stay in this tab and are not sent to a
-          server. Reloading the page clears them.
+          Your budgets and hidden items are still kept in this browser only, so reloading the page
+          resets them.
         </p>
       </Card>
 

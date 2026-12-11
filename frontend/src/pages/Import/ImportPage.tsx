@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ApiError } from '../../api/client';
 import { Card } from '../../components/Card/Card';
 import { ColumnsStep } from '../../components/ColumnsStep/ColumnsStep';
 import { DoneStep } from '../../components/DoneStep/DoneStep';
@@ -6,7 +7,6 @@ import { ReviewStep } from '../../components/ReviewStep/ReviewStep';
 import { StepIndicator } from '../../components/StepIndicator/StepIndicator';
 import { UploadStep } from '../../components/UploadStep/UploadStep';
 import type { CategoryId } from '../../data/categories';
-import { getReportingPeriod } from '../../utils/reportingPeriod';
 import type { Transaction } from '../../data/transactions';
 import type { ImportInput } from '../../hooks/useTransactionEdits';
 import {
@@ -17,9 +17,10 @@ import {
 } from '../../utils/buildImportRows';
 import type { ParsedCsv } from '../../utils/csv';
 import { detectColumns, type Detection } from '../../utils/detectColumns';
-
 import type { ColumnMapping } from '../../utils/importMapping';
+import { getReportingPeriod } from '../../utils/reportingPeriod';
 import './ImportPage.css';
+import './ImportStatus.css';
 
 const steps = ['Upload', 'Columns', 'Review', 'Done'];
 
@@ -60,8 +61,24 @@ interface ImportPageProps {
   transactions: Transaction[];
   /** Categories the person chose to remember, keyed by merchant. */
   rules: Record<string, CategoryId>;
-  onImport: (input: ImportInput) => void;
+  /** Saves the import. It throws when the server could not save it. */
+  onImport: (input: ImportInput) => Promise<void>;
   onViewTransactions: () => void;
+}
+
+/** Says in one plain sentence why an import could not be saved. */
+function describeSaveError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) {
+      return 'Your session has ended, so nothing was imported. Reload the page to sign in again, then choose your file again.';
+    }
+    if (error.code === 'network') {
+      return "We couldn't reach the server, so nothing was imported. Check your connection and try again. Your choices on this screen are kept.";
+    }
+    if (error.fields.rows) return `Nothing was imported. ${error.fields.rows}`;
+    return `Nothing was imported. ${error.message}`;
+  }
+  return 'Something went wrong, so nothing was imported. Please try again.';
 }
 
 export function ImportPage({ transactions, rules, onImport, onViewTransactions }: ImportPageProps) {
@@ -72,6 +89,8 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
   const [duplicateChoices, setDuplicateChoices] = useState<Record<number, DuplicateChoice>>({});
   const [categoryChoices, setCategoryChoices] = useState<Record<number, CategoryId>>({});
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const plan = built ? planImport(built, duplicateChoices, categoryChoices) : null;
 
@@ -107,6 +126,7 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
     setBuilt(buildImportRows(parsed, detection.mapping, transactions, rules));
     setDuplicateChoices({});
     setCategoryChoices({});
+    setSaveError(null);
     goTo(2);
   };
 
@@ -121,23 +141,35 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
     setCategoryChoices((current) => ({ ...current, [rowNumber]: categoryId }));
   };
 
-  const handleImport = () => {
-    if (!parsed || !built || !plan || plan.undecided > 0 || plan.rows.length === 0) return;
+  const handleImport = async () => {
+    if (!parsed || !built || !plan || plan.undecided > 0 || plan.rows.length === 0 || saving) {
+      return;
+    }
 
-    onImport({
-      fileName: parsed.fileName,
-      isSample: parsed.isSample,
-      skippedDuplicates: plan.skipped,
-      excluded: built.excluded.length,
-      rows: plan.rows.map((row) => ({
-        merchant: row.merchant,
-        date: row.date,
-        categoryId: row.categoryId,
-        amount: row.amount,
-        direction: row.direction,
-        needsReview: row.needsReview,
-      })),
-    });
+    setSaving(true);
+    setSaveError(null);
+    try {
+      // The Done step only appears once the server has really saved everything.
+      await onImport({
+        fileName: parsed.fileName,
+        isSample: parsed.isSample,
+        skippedDuplicates: plan.skipped,
+        excluded: built.excluded.length,
+        rows: plan.rows.map((row) => ({
+          merchant: row.merchant,
+          date: row.date,
+          categoryId: row.categoryId,
+          amount: row.amount,
+          direction: row.direction,
+          needsReview: row.needsReview,
+        })),
+      });
+    } catch (error) {
+      setSaveError(describeSaveError(error));
+      setSaving(false);
+      return;
+    }
+    setSaving(false);
 
     const before = getReportingPeriod(transactions);
     const after = getReportingPeriod([...transactions, ...plan.rows]);
@@ -162,6 +194,7 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
     setDuplicateChoices({});
     setCategoryChoices({});
     setResult(null);
+    setSaveError(null);
     goTo(0);
   };
 
@@ -174,6 +207,18 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
       <p className="visually-hidden" role="status">
         Step {step + 1} of {steps.length}: {steps[step]}
       </p>
+
+      {saving && (
+        <p className="import-status" role="status">
+          Saving your transactions…
+        </p>
+      )}
+      {saveError && (
+        <div className="import-error" role="alert">
+          <p className="import-error__title">The import did not finish</p>
+          <p>{saveError}</p>
+        </div>
+      )}
 
       <Card title={title} description={description}>
         {step === 0 && (
@@ -205,14 +250,13 @@ export function ImportPage({ transactions, rules, onImport, onViewTransactions }
             onDuplicateChoice={handleDuplicateChoice}
             onCategoryChange={handleCategoryChange}
             onBack={() => goTo(1)}
-            onImport={handleImport}
+            onImport={() => void handleImport()}
           />
         )}
 
         {step === 3 && result && (
           <DoneStep
             {...result}
-
             onViewTransactions={onViewTransactions}
             onImportAnother={startAnother}
           />

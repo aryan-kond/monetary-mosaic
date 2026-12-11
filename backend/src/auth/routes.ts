@@ -1,8 +1,7 @@
-import type { FastifyPluginAsync, FastifyReply } from 'fastify';
+import type { FastifyPluginAsync } from 'fastify';
 import type { AuthService } from './authService.js';
+import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from './cookies.js';
 import { AppError, errorBody } from './errors.js';
-
-export const SESSION_COOKIE = 'mm_session';
 
 interface RouteOptions {
   service: AuthService;
@@ -14,29 +13,15 @@ interface RouteOptions {
 export const authRoutes: FastifyPluginAsync<RouteOptions> = async (app, options) => {
   const { service, secureCookies } = options;
 
-  const setSessionCookie = (reply: FastifyReply, token: string, expiresAt: Date) => {
-    reply.setCookie(SESSION_COOKIE, token, {
-      httpOnly: true, // the page's JavaScript cannot read it
-      sameSite: 'lax', // not sent on requests started by other sites
-      secure: secureCookies,
-      path: '/',
-      expires: expiresAt,
-    });
-  };
-
-  const clearSessionCookie = (reply: FastifyReply) => {
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
-  };
-
   app.post('/api/auth/signup', async (request, reply) => {
     const grant = await service.signUp(request.ip, request.body);
-    setSessionCookie(reply, grant.token, grant.expiresAt);
+    setSessionCookie(reply, grant.token, grant.expiresAt, secureCookies);
     return reply.code(201).send({ user: grant.user });
   });
 
   app.post('/api/auth/login', async (request, reply) => {
     const grant = await service.logIn(request.ip, request.body);
-    setSessionCookie(reply, grant.token, grant.expiresAt);
+    setSessionCookie(reply, grant.token, grant.expiresAt, secureCookies);
     return reply.code(200).send({ user: grant.user });
   });
 
@@ -58,7 +43,7 @@ export const authRoutes: FastifyPluginAsync<RouteOptions> = async (app, options)
     }
 
     // Using the session pushed its expiry out, so the browser's copy of the cookie follows.
-    if (session.extended && token) setSessionCookie(reply, token, session.expiresAt);
+    if (session.extended && token) setSessionCookie(reply, token, session.expiresAt, secureCookies);
     return reply.code(200).send({ user: session.user });
   });
 };

@@ -1,11 +1,15 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
+import * as dataApi from '../api/data';
+import type { ImportRecord } from '../api/data';
 import { categories, type CategoryId } from '../data/categories';
-import type { Transaction } from '../data/transactions';
+import { transactions as sampleTransactions, type Transaction } from '../data/transactions';
 import { formatCurrency } from '../utils/formatCurrency';
 import { formatShortDate } from '../utils/formatDate';
 import { ruleKey } from '../utils/merchantRules';
 
 export { ruleKey };
+export type { ImportRecord };
 
 /** The details a person can edit. */
 export interface TransactionDetails {
@@ -23,13 +27,11 @@ export interface SavedRule {
   categoryId: CategoryId;
 }
 
-/**
- * The last thing that was changed, kept so it can be undone. Each one has an `id` that grows
- * with every change, so the toast can tell two similar changes apart.
- */
+/** What was changed last, kept so the change can be undone. */
 export type TransactionEdit =
   | {
       kind: 'edit';
+      /** Increases with every change, so the toast can tell two similar ones apart. */
       id: number;
       before: Transaction;
       after: TransactionDetails;
@@ -39,25 +41,10 @@ export type TransactionEdit =
   | {
       kind: 'delete';
       id: number;
-      before: Transaction;
-      /** Where it sat in the list, so Undo puts it back in the same place. */
+      transaction: Transaction;
+      /** Where it was in the list, so Undo puts it back in the same place. */
       index: number;
     };
-
-/** One line of import history. */
-export interface ImportRecord {
-  id: string;
-  fileName: string;
-  /** ISO timestamp. */
-  importedAt: string;
-  imported: number;
-  skippedDuplicates: number;
-  /** Rows left out because they could not be read. */
-  excluded: number;
-  isSample: boolean;
-  /** Set when the import was undone. */
-  undoneAt?: string;
-}
 
 export type NewTransaction = Omit<Transaction, 'id' | 'importId' | 'isSample'>;
 
@@ -69,13 +56,15 @@ export interface ImportInput {
   excluded: number;
 }
 
+export type DataStatus = 'loading' | 'ready' | 'error';
+
 const listFormat = new Intl.ListFormat('en-IN', { style: 'long', type: 'conjunction' });
 
 /** Plain-language confirmation that says what changed. */
 export function describeChange(change: TransactionEdit): string {
   if (change.kind === 'delete') {
-    const { before } = change;
-    return `Deleted ${before.merchant}, ${formatCurrency(before.amount)} on ${formatShortDate(before.date)}.`;
+    const { transaction } = change;
+    return `Deleted ${transaction.merchant}, ${formatCurrency(transaction.amount)} on ${formatShortDate(transaction.date)}.`;
   }
 
   const { before, after, rule } = change;
@@ -113,18 +102,77 @@ export function describeChange(change: TransactionEdit): string {
   return rule ? `${base} Future ${after.merchant} transactions will use ${newLabel}.` : base;
 }
 
+/** Turns whatever went wrong into one plain sentence for the person. */
+function explain(error: unknown, what: string): string {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return 'Your session has ended. Reload the page to sign in again.';
+    if (error.code === 'network') {
+      return `${what} We couldn't reach the server. Check your connection and try again.`;
+    }
+    if (error.status === 404) {
+      return `${what} It may have been changed in another window. Reload the page to see the latest.`;
+    }
+    return `${what} ${error.message}`;
+  }
+  return `${what} Please try again.`;
+}
+
 /**
- * Holds the transactions, remembered merchant rules, and import history in memory. A saved edit
- * marks the transaction as reviewed. The last edit or deletion can be undone, and so can an
- * import.
+ * Holds the person's transactions, remembered merchant rules, and import history. Everything is
+ * saved to their account: a change is shown here only once the server has accepted it, so what is
+ * on screen is always what is saved. The last edit or deletion can be undone.
  */
-export function useTransactionEdits(initial: Transaction[]) {
-  const [transactions, setTransactions] = useState(initial);
+export function useTransactionEdits() {
+  const [status, setStatus] = useState<DataStatus>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [ruleList, setRuleList] = useState<Record<string, SavedRule>>({});
   const [history, setHistory] = useState<ImportRecord[]>([]);
   const [lastChange, setLastChange] = useState<TransactionEdit | null>(null);
-  const editCount = useRef(0);
-  const importCount = useRef(0);
+  const [problem, setProblem] = useState<string | null>(null);
+  const changeCount = useRef(0);
+  const undoing = useRef(false);
+
+  // Load everything when the app opens, and again whenever the person asks to retry.
+  useEffect(() => {
+    let cancelled = false;
+    dataApi
+      .fetchAll()
+      .then((data) => {
+        if (cancelled) return;
+        setTransactions(data.transactions);
+        setHistory(data.imports);
+        setRuleList(
+          Object.fromEntries(
+            data.rules.map((rule) => [
+              rule.key,
+              { merchant: rule.merchant, categoryId: rule.categoryId },
+            ]),
+          ),
+        );
+        setStatus('ready');
+      })
+      .catch(() => {
+        if (!cancelled) setStatus('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const reload = () => {
+    setStatus('loading');
+    setAttempt((current) => current + 1);
+  };
+
+  /** Runs a change. If it fails, the person is told, and nothing on screen changes. */
+  const change = async (what: string, action: () => Promise<void>) => {
+    try {
+      await action();
+    } catch (error) {
+      setProblem(explain(error, what));
+    }
+  };
 
   /** The simple merchant-to-category map that the edit and import screens use. */
   const rules = useMemo(
@@ -149,126 +197,178 @@ export function useTransactionEdits(initial: Transaction[]) {
     const target = transactions.find((transaction) => transaction.id === transactionId);
     if (!target) return;
     const key = ruleKey(details.merchant);
+    const previousRule = ruleList[key];
 
-    setTransactions((list) =>
-      list.map((transaction) =>
-        transaction.id === transactionId
-          ? { ...transaction, ...details, needsReview: false }
-          : transaction,
-      ),
-    );
-    if (rememberRule) {
-      setRuleList((current) => ({
-        ...current,
-        [key]: { merchant: details.merchant, categoryId: details.categoryId },
-      }));
-    }
-    editCount.current += 1;
-    setLastChange({
-      kind: 'edit',
-      id: editCount.current,
-      before: target,
-      after: details,
-      rule: rememberRule ? { key, previous: ruleList[key] } : undefined,
+    void change('Your change could not be saved.', async () => {
+      const updated = await dataApi.updateTransaction(transactionId, {
+        ...details,
+        needsReview: false,
+      });
+      setTransactions((list) =>
+        list.map((transaction) => (transaction.id === transactionId ? updated : transaction)),
+      );
+
+      let rule: { key: string; previous?: SavedRule } | undefined;
+      if (rememberRule) {
+        try {
+          await dataApi.saveRule(details.merchant, details.categoryId);
+          setRuleList((current) => ({
+            ...current,
+            [key]: { merchant: details.merchant, categoryId: details.categoryId },
+          }));
+          rule = { key, previous: previousRule };
+        } catch (error) {
+          setProblem(explain(error, 'The change was saved, but the rule could not be saved.'));
+        }
+      }
+
+      changeCount.current += 1;
+      setLastChange({
+        kind: 'edit',
+        id: changeCount.current,
+        before: target,
+        after: details,
+        rule,
+      });
     });
   };
 
-  /** Removes one transaction. The last deletion can be undone straight afterwards. */
   const deleteTransaction = (transactionId: string) => {
     const index = transactions.findIndex((transaction) => transaction.id === transactionId);
     if (index === -1) return;
+    const transaction = transactions[index];
 
-    setTransactions((list) => list.filter((transaction) => transaction.id !== transactionId));
-    editCount.current += 1;
-    setLastChange({ kind: 'delete', id: editCount.current, before: transactions[index], index });
+    void change('The transaction could not be deleted.', async () => {
+      await dataApi.deleteTransaction(transactionId);
+      setTransactions((list) => list.filter((item) => item.id !== transactionId));
+      changeCount.current += 1;
+      setLastChange({ kind: 'delete', id: changeCount.current, transaction, index });
+    });
   };
 
   const undo = () => {
-    if (!lastChange) return;
+    if (!lastChange || undoing.current) return;
+    const current = lastChange;
+    undoing.current = true;
 
-    if (lastChange.kind === 'delete') {
-      const { before, index } = lastChange;
-      setTransactions((list) => {
-        const next = [...list];
-        next.splice(Math.min(index, next.length), 0, before);
-        return next;
-      });
-    } else {
-      const { before, rule } = lastChange;
-      setTransactions((list) =>
-        list.map((transaction) => (transaction.id === before.id ? before : transaction)),
-      );
-      if (rule) {
-        setRuleList((current) => {
-          const next = { ...current };
-          if (rule.previous) {
-            next[rule.key] = rule.previous;
-          } else {
-            delete next[rule.key];
-          }
+    void change('That could not be undone.', async () => {
+      if (current.kind === 'delete') {
+        const restored = await dataApi.restoreTransaction(current.transaction.id);
+        setTransactions((list) => {
+          const next = [...list];
+          next.splice(Math.min(current.index, next.length), 0, restored);
           return next;
         });
+      } else {
+        const { before, rule } = current;
+        const reverted = await dataApi.updateTransaction(before.id, {
+          merchant: before.merchant,
+          date: before.date,
+          categoryId: before.categoryId,
+          amount: before.amount,
+          needsReview: Boolean(before.needsReview),
+        });
+        setTransactions((list) =>
+          list.map((transaction) => (transaction.id === before.id ? reverted : transaction)),
+        );
+
+        if (rule) {
+          if (rule.previous) {
+            await dataApi.saveRule(rule.previous.merchant, rule.previous.categoryId);
+            setRuleList((rules) => ({ ...rules, [rule.key]: rule.previous as SavedRule }));
+          } else {
+            await dataApi.deleteRule(rule.key);
+            setRuleList((rules) => {
+              const next = { ...rules };
+              delete next[rule.key];
+              return next;
+            });
+          }
+        }
       }
-    }
-    setLastChange(null);
+      setLastChange(null);
+    }).finally(() => {
+      undoing.current = false;
+    });
   };
 
   const dismiss = () => setLastChange(null);
 
-  /** Adds the imported transactions and records the import in the history. */
-  const importTransactions = (input: ImportInput) => {
-    importCount.current += 1;
-    const importId = `import-${importCount.current}`;
-
-    const added: Transaction[] = input.rows.map((row, index) => ({
-      ...row,
-      id: `${importId}-${index + 1}`,
-      importId,
+  /**
+   * Saves the imported transactions and records the import in the history. Unlike the others, this
+   * throws when it fails, so the import screen can stay where it is and say so.
+   */
+  const importTransactions = async (input: ImportInput): Promise<void> => {
+    const result = await dataApi.createImport({
+      fileName: input.fileName,
       isSample: input.isSample,
-    }));
-
-    setTransactions((list) => [...list, ...added]);
-    setHistory((list) => [
-      ...list,
-      {
-        id: importId,
-        fileName: input.fileName,
-        importedAt: new Date().toISOString(),
-        imported: input.rows.length,
-        skippedDuplicates: input.skippedDuplicates,
-        excluded: input.excluded,
-        isSample: input.isSample,
-      },
-    ]);
+      skippedDuplicates: input.skippedDuplicates,
+      excluded: input.excluded,
+      rows: input.rows.map((row) => ({
+        merchant: row.merchant,
+        date: row.date,
+        categoryId: row.categoryId,
+        amount: row.amount,
+        direction: row.direction,
+        needsReview: Boolean(row.needsReview),
+      })),
+    });
+    setTransactions((list) => [...list, ...result.transactions]);
+    setHistory((list) => [...list, result.import]);
   };
 
   /** Removes everything an import added, and marks it as undone in the history. */
   const undoImport = (importId: string) => {
-    setTransactions((list) => list.filter((transaction) => transaction.importId !== importId));
-    setHistory((list) =>
-      list.map((record) =>
-        record.id === importId ? { ...record, undoneAt: new Date().toISOString() } : record,
-      ),
-    );
-    setLastChange(null);
+    void change('The import could not be undone.', async () => {
+      const record = await dataApi.undoImport(importId);
+      setTransactions((list) => list.filter((transaction) => transaction.importId !== importId));
+      setHistory((list) => list.map((item) => (item.id === importId ? record : item)));
+      setLastChange(null);
+    });
   };
+
+  /** Adds the example transactions, flagged as samples. */
+  const addSampleData = (): Promise<void> =>
+    change('The sample data could not be added.', async () => {
+      const added = await dataApi.addSampleData(
+        sampleTransactions.map((row) => ({
+          merchant: row.merchant,
+          date: row.date,
+          categoryId: row.categoryId,
+          amount: row.amount,
+          direction: row.direction,
+          needsReview: Boolean(row.needsReview),
+        })),
+      );
+      setTransactions((list) => [...list, ...added]);
+    });
 
   /** Removes the example transactions, and the history of importing the sample statement. */
   const removeSampleData = () => {
-    setTransactions((list) => list.filter((transaction) => !transaction.isSample));
-    setHistory((list) => list.filter((record) => !record.isSample));
-    setLastChange(null);
+    void change('The sample data could not be removed.', async () => {
+      await dataApi.removeSampleData();
+      setTransactions((list) => list.filter((transaction) => !transaction.isSample));
+      setHistory((list) => list.filter((record) => !record.isSample));
+      setLastChange(null);
+    });
   };
 
   const removeRule = (key: string) => {
-    setRuleList((current) => {
-      const next = { ...current };
-      delete next[key];
-      return next;
+    void change('The rule could not be removed.', async () => {
+      await dataApi.deleteRule(key);
+      setRuleList((current) => {
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
     });
   };
 
   return {
+    status,
+    reload,
+    problem,
+    dismissProblem: () => setProblem(null),
     transactions,
     rules,
     savedRules,
@@ -280,6 +380,7 @@ export function useTransactionEdits(initial: Transaction[]) {
     dismiss,
     importTransactions,
     undoImport,
+    addSampleData,
     removeSampleData,
     removeRule,
   };
