@@ -10,7 +10,8 @@
     "migrate": "tsx src/migrate.ts",
     "smoke": "tsx src/smoke.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/auth/validation.test.ts src/auth/rateLimiter.test.ts src/auth/authService.test.ts src/finance/validation.test.ts src/finance/financeService.test.ts src/settings/validation.test.ts src/settings/settingsService.test.ts",
+    "start:prod": "node dist/migrate.js && node dist/server.js",
+    "test": "tsx --test src/auth/validation.test.ts src/auth/rateLimiter.test.ts src/auth/authService.test.ts src/auth/originSecret.test.ts src/finance/validation.test.ts src/finance/financeService.test.ts src/settings/validation.test.ts src/settings/settingsService.test.ts",
     "check": "npm run typecheck && npm run test"
   },
   "dependencies": {
