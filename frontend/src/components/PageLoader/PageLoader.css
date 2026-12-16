@@ -1,0 +1,28 @@
+.page-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100vh;
+  background: var(--color-canvas);
+  /* Appears after a short pause, so a load that finishes straight away never flashes it. */
+  animation: page-loader-in var(--duration-menu) var(--ease-standard) 150ms backwards;
+}
+
+.page-loader__text {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}
+
+@keyframes page-loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader {
+    animation: none;
+  }
+}

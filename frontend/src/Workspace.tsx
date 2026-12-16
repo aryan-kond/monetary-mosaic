@@ -19,6 +19,7 @@ import { RecurringPage } from './pages/Recurring/RecurringPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TransactionsPage } from './pages/Transactions/TransactionsPage';
 import { getReportingPeriod } from './utils/reportingPeriod';
+import { PageLoader } from './components/PageLoader/PageLoader';
 import './App.css';
 
 const allNavItems = [...primaryNav, ...utilityNav];
@@ -105,7 +106,7 @@ export function Workspace({ user, authDisabled, onSignOut }: WorkspaceProps) {
     window.scrollTo({ top: 0 });
   }, [activeId, importing]);
 
-  if (status === 'loading') return <SessionNotice title="Loading your data…" />;
+  if (status === 'loading') return <PageLoader />;
   if (status === 'error') {
     return (
       <SessionNotice

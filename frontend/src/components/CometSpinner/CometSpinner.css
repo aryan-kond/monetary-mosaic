@@ -1,0 +1,97 @@
+/* The color is the text color, so set `color` on the spinner or on anything around it. */
+.comet {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--color-primary);
+}
+
+/* The measuring box. Everything inside is drawn in units of its size (cqmin). */
+.comet__box {
+  position: relative;
+  container-type: size;
+}
+
+/*
+ * The comet is drawn with box shadows. The element itself is invisible. Each shadow is pushed out by
+ * the radius, and shrunk to the size of the head, so together they make a head and a fading tail.
+ * The element then spins around its own center.
+ */
+.comet__orbit {
+  --r: var(--comet-radius);
+  --h: var(--comet-head);
+
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: translateZ(0);
+  /* With the animation off, this leaves a single still dot. */
+  box-shadow:
+    0 calc(var(--r) * -1) 0 calc(var(--h) * -2),
+    0 calc(var(--r) * -1) 0 calc(var(--h) * -2.1),
+    0 calc(var(--r) * -1) 0 calc(var(--h) * -2.2),
+    0 calc(var(--r) * -1) 0 calc(var(--h) * -2.3),
+    0 calc(var(--r) * -1) 0 calc(var(--h) * -2.385);
+  animation:
+    comet-shadow var(--comet-duration, 1.7s) var(--comet-easing, ease) infinite,
+    comet-rotation var(--comet-duration, 1.7s) var(--comet-easing, ease) infinite;
+}
+
+@keyframes comet-shadow {
+  0%,
+  5%,
+  95%,
+  100% {
+    box-shadow:
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2),
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2.1),
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2.2),
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2.3),
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2.385);
+  }
+
+  10%,
+  59% {
+    box-shadow:
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2),
+      calc(var(--r) * -0.105) calc(var(--r) * -0.994) 0 calc(var(--h) * -2.1),
+      calc(var(--r) * -0.208) calc(var(--r) * -0.978) 0 calc(var(--h) * -2.2),
+      calc(var(--r) * -0.308) calc(var(--r) * -0.95) 0 calc(var(--h) * -2.3),
+      calc(var(--r) * -0.358) calc(var(--r) * -0.934) 0 calc(var(--h) * -2.385);
+  }
+
+  20% {
+    box-shadow:
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2),
+      calc(var(--r) * -0.407) calc(var(--r) * -0.913) 0 calc(var(--h) * -2.1),
+      calc(var(--r) * -0.669) calc(var(--r) * -0.743) 0 calc(var(--h) * -2.2),
+      calc(var(--r) * -0.808) calc(var(--r) * -0.588) 0 calc(var(--h) * -2.3),
+      calc(var(--r) * -0.902) calc(var(--r) * -0.41) 0 calc(var(--h) * -2.385);
+  }
+
+  38% {
+    box-shadow:
+      0 calc(var(--r) * -1) 0 calc(var(--h) * -2),
+      calc(var(--r) * -0.454) calc(var(--r) * -0.892) 0 calc(var(--h) * -2.1),
+      calc(var(--r) * -0.777) calc(var(--r) * -0.629) 0 calc(var(--h) * -2.2),
+      calc(var(--r) * -0.934) calc(var(--r) * -0.358) 0 calc(var(--h) * -2.3),
+      calc(var(--r) * -0.988) calc(var(--r) * -0.108) 0 calc(var(--h) * -2.385);
+  }
+}
+
+@keyframes comet-rotation {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* No spinning, but the dot stays, and the "Loading…" text beside it still says what is happening. */
+@media (prefers-reduced-motion: reduce) {
+  .comet__orbit {
+    animation: none;
+  }
+}

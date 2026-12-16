@@ -1,6 +1,7 @@
 import { Workspace } from './Workspace';
 import { isAuthPreview, previewSignIn, previewSignUp } from './auth/preview';
 import { useSession } from './auth/useSession';
+import { PageLoader } from './components/PageLoader/PageLoader';
 import { SessionNotice } from './components/SessionNotice/SessionNotice';
 import { AuthPage } from './pages/Auth/AuthPage';
 import { NotFoundPage } from './pages/NotFound/NotFoundPage';
@@ -14,7 +15,7 @@ function AppWithSession() {
 
   switch (state.status) {
     case 'checking':
-      return <SessionNotice title="Checking your session…" />;
+      return <PageLoader />;
     case 'unreachable':
       return (
         <SessionNotice
